@@ -38,10 +38,20 @@ t1 = Triangulo(screen, vector(50,50),15,100,4)
 t2 = Triangulo(screen, vector(450,470),15,100,4)
 t3 = Triangulo(screen, vector(470,470),15,100,4)
 t4 = Triangulo(screen, vector(450,250),15,100,3)
+t5 = Triangulo(screen, vector(220,150),15,100,3)
+t6 = Triangulo(screen, vector(350,350),15,100,3)
+t7 = Triangulo(screen, vector(125,90),15,100,3)
+
+agentes = [t1,t2,t3,t4,t5,t6,t7]
+
+agenteMaisProximo = agentes[0]
 
 
+fase1 = True
+fase2 = True
 
 iniciar = True #trocar pra false caso queira que o jogo inicie quando clique espaço
+
 
 
 while True:
@@ -56,38 +66,54 @@ while True:
         mouse = vector(mouse_x,mouse_y)
         
         agenteMouse = Triangulo(screen,mouse,15,100,3)
-        #agenteMouse.orientacao = math.pi/4
-        agenteMouse.orientacao = math.pi/2
+        agenteMouse.orientacao = math.pi*1.2
+        #agenteMouse.orientacao = math.pi/2
         #criando um alvo no local onde o mouse esta
         alvoMouse = Alvo(screen,[pygame.mouse.get_pos()],10,(255,0,0)) 
         teclas = pygame.key.get_pressed()
 
         screen.fill(black)
 
-       
+        '''t1.flocking(agentes)
+        t1.update()
+        t1.draw()'''
 
-        #t1.chegada(a2)
+         
 
-        #t1.evitaParede([p2])
+        posicaoMedia = Triangulo.flockingEstatico(screen,agentes,fase1,fase2,agenteMaisProximo,a1)
 
-        #t1.draw()
-               
-        #t1.update()
+        flagFase1 = True
+        flagFase2 = True
 
-        #p2.draw()
+        for agente in agentes:
+            distancia = agente.centro - posicaoMedia
+            orientacaoGeral = agenteMaisProximo.orientacao
+            #print(agente.velocidade.length())
+            if(distancia.length() > 80):
+                flagFase1 = False
+            if(agente.orientacao != agenteMaisProximo.orientacao):
+                flagFase2 = False
+                
 
-        #a2.draw()
+        #se todo mundo passou então o ponto de equilibrio foi encontrado e podemos eleger o líder e partir para a fase 2
+        if(flagFase1 and fase1):
+            fase1=False
+            
+            for agente in agentes:
 
-        #agenteMouse.draw()
-        #agenteMouse.evitaParede([p2])
+                agente.velocidade = vector(0,0)
+                agente.aceleracao = vector(0,0)
 
-        t4.chegada(a3)
-        t4.evitaParede([p3])
+                distancia =  posicaoMedia - agente.centro 
+                distanciaAgente = posicaoMedia - agenteMaisProximo.centro
 
-        t4.update()
-        t4.draw()
-        p3.draw()
-        a3.draw()
+                pygame.draw.circle(screen,(0, 0, 255),agenteMaisProximo.centro,20,3)
+
+                if(distancia.length()<distanciaAgente.length()):
+                    agenteMaisProximo = agente
+
+        if(flagFase2 and fase2):
+            fase2 = False
         
         pygame.display.flip()
 

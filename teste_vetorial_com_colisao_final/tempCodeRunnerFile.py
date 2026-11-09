@@ -1,1 +1,3 @@
-Alvo(screen,[vector(470,470),vector(100,100),(30,400),(400,30)],7) 
+for agente in agentes:
+                 agente.velocidade = vector(0,0)
+                 agente.aceleracao = vector(0,0)

@@ -65,26 +65,69 @@ class Triangulo:
             self.acelAngular = 0
 
     def encontraDistanciaParede(self,pos,parede):
-        distanciaParede = vector(0,0) 
+        pontoParede = vector(0,0) 
                     
         if(pos.x < parede.p1 + parede.p3 and pos.x > parede.p1): #se horizontalmente o agente estiver entre as pontas da parede, deve olhar pra sua propria posicao horizontal
-            distanciaParede.x = pos.x
+            pontoParede.x = pos.x
         elif(pos.x > parede.p1 + parede.p3): #se estiver mais à direita, deve olhar para a ponta direita 
-            distanciaParede.x = parede.p1 + parede.p3
+            pontoParede.x = parede.p1 + parede.p3
         else:                                                  #se estiver mais à esquerda, deve olhar para a ponta esquerda
-            distanciaParede.x = parede.p1
+            pontoParede.x = parede.p1
 
 
         #valem os mesmos comentarios em relação a altura do agente e a parede
         if(pos.y < parede.p2 + parede.p4 and pos.y > parede.p2): 
-            distanciaParede.y = pos.y
+            pontoParede.y = pos.y
         elif(pos.y > parede.p2 + parede.p4): 
-            distanciaParede.y = parede.p2 + parede.p4
+            pontoParede.y = parede.p2 + parede.p4
         else:                                                  
-            distanciaParede.y = parede.p2
+            pontoParede.y = parede.p2
 
-        distanciaParede =  pos - distanciaParede
-        return distanciaParede
+        
+        distanciaParede =  pos - pontoParede
+        dupla = (distanciaParede,pontoParede)
+        return dupla
+
+    def encontraLadoParede(self,parede):
+
+        #agente se encontra à esquerda da parede, então olha para a reta esquerda dela
+        if(self.centro.x < parede.p1):
+            C = vector(parede.p1,parede.p2)
+            D = vector(parede.p1,parede.p2+parede.p4)
+            lados = (C,D)
+            #draw_arrow(self.screen,C,D,(0,255,0),(0,255,0))
+            return lados
+        
+        #se estiver à direita, olha para a reta da direita
+        elif(self.centro.x > (parede.p1+parede.p3)):
+            C = vector(parede.p1+parede.p3,parede.p2)
+            D = vector(parede.p1+parede.p3,parede.p2+parede.p4)
+            lados = (C,D)
+            #draw_arrow(self.screen,C,D,(0,255,0),(0,255,0))
+            return lados
+        
+        #se encontra entre os dois lados parede, resta saber se está abaixo ou acima dela. Checa se está acima e retorna reta de cima
+        elif(self.centro.y < (parede.p2)):
+            C = vector(parede.p1,parede.p2)
+            D = vector(parede.p1+parede.p3,parede.p2)
+            lados = (C,D)
+            #draw_arrow(self.screen,C,D,(0,255,0),(0,255,0))
+            return lados
+
+        #por fim, retorna a reta de baixo
+        else:
+            C = vector(parede.p1,parede.p2+parede.p4)
+            D = vector(parede.p1+parede.p3,parede.p2+parede.p4)
+            lados = (C,D)
+            #draw_arrow(self.screen,C,D,(0,255,0),(0,255,0))
+            return lados
+
+    def produtoVetorial(self,v1,v2):
+
+        return (v1.x*v2.y)-(v1.y*v2.x)
+
+
+        
 
     #persegue o mouse (ou um alvo) com velocidade maxima e com orientação baseada na velocidade
     def procurar(self,alvo):
@@ -100,9 +143,6 @@ class Triangulo:
             return 0
 
         self.aceleracao = self.aceleracaoMax * direcao
-        
-
-        
         
 
  
@@ -219,7 +259,13 @@ class Triangulo:
         self.acelAngular = (rotacaoAlvo - self.rotacao)/tempo
         self.limitar_acel_Angular()
 
-        
+    def IgualarVelocidade(self,alvo):
+        #tempo em que o agente atual irá se equiparar à velocidade do alvo
+        tempoAlvo = 0.2  
+
+        self.aceleração = (alvo.velocidade - self.velocidade)/tempoAlvo
+        self.limitar_acel()
+
     
     def perseguir(self,alvo):
 
@@ -399,13 +445,13 @@ class Triangulo:
             if(checaColisaoCentro.length() == 0):
 
                 #checando se está na condição do minimo comum
-                if((normal-orient).length()<2):
+                #if((normal-orient).length()<2):
                     print("entrei")
                     #self.vagar2()
-                    self.orientacao += math.pi/20
+                    #self.orientacao += math.pi/20
                     #posicaoAlvo = (self.centro+raycastCentro) + distanciaMinima*normal
                     #posicaoAlvo.y += 10
-                else:
+                #else:
                     #criando o alvo e delegando para a função procurar
                     posicaoAlvo = (self.centro+raycastCentro) + distanciaMinima*normal
                     
@@ -444,20 +490,260 @@ class Triangulo:
             self.limitar_acel()
          
             
+    def evitaParedeAprimorado(self,paredes):
+    
+        #distancia que o agente manterá de uma parede
+        distanciaMinima = 40
+        raioDeColisaoComParede = self.raio+5
+
+        #desenha o circulo com o raio de colisao ao redor do agente
+        #pygame.draw.circle(self.screen,(255, 0, 0),self.centro,raioDeColisaoComParede,3)
+
+    
+
+        #distancia do raio que o agente dispara de seu centro para detectar paredes proximas (serve de sensor)
+        
+        orient = vector(math.sin(self.orientacao),math.cos(self.orientacao))
+        raycastCentro = (self.raio+37)*orient
+        raycastDireita = (self.raio+37)*orient.rotate(45)
+        raycastEsquerda = (self.raio+37)*orient.rotate(-45)
+
+        colidiu = False 
+        
+        
+        
+        #draw_arrow(self.screen,self.centro+(self.raio*orient),self.centro + raycastCentro,(0,0,255),(0,0,255))
+        #draw_arrow(self.screen,self.centro+(self.raio*orient.rotate(50)),self.centro + raycastDireita,(0,0,255),(0,0,255))
+        #draw_arrow(self.screen,self.centro+(self.raio*orient.rotate(-50)),self.centro + raycastEsquerda,(0,0,255),(0,0,255))
+
             
 
-                
-                
-               
+
 
             
+        for parede in paredes:
+
+            distancia,pontoParede = self.encontraDistanciaParede(self.centro,parede)
+            
+            if(distancia.length()>0):
+                normal = distancia.normalize()
+            
+            
+            if(distancia.length()< raioDeColisaoComParede):
+                self.centro = pontoParede+(normal*raioDeColisaoComParede)
+            
+            
+            #conta quantos raios colidiram para tirar a media depois
+            contagemPosicoes = 0
+
+            #posicao final que o agente vai seguir, media da posicao gerada por todos os alvos
+            posicaoAlvo = vector(0,0)
+            A = self.centro
+            B = self.centro+raycastCentro
+            C,D = self.encontraLadoParede(parede)
+
+            #checando colisao com o raio do centro do agente
+            r = B-A
+            s = D-C
+            q = C-A
+            #iniciando eles com 2 para nao entrar no if
+            t = 2
+            u = 2
+
+            #evitando divisão por 0
+            if(self.produtoVetorial(r,s) != 0):
+                t = self.produtoVetorial(q,s)/self.produtoVetorial(r,s)
+                u = self.produtoVetorial(q,r)/self.produtoVetorial(r,s)
+
+            #caso vá colidir
+            if((t>=0 and t<=1) and (u>=0 and u<=1)):
+                colidiu = True 
+                P = A + t*(B-A)
+                    
+
+                posicaoAlvo1 = P + distanciaMinima*normal
+                contagemPosicoes +=1
+                posicaoAlvo += posicaoAlvo1
+                #desenha a posição do alvo e o vetor de repulsão na tela
+                #draw_arrow(self.screen,P,posicaoAlvo1,(144,233,255),(144,233,255))
+                #a1 = Alvo(self.screen,[posicaoAlvo1],7,(0,255,0))
+                #a1.draw()
+                
+
+            #checando colisao com o raio da direita do agente
+            B = self.centro+raycastDireita
+            r = B-A
+            s = D-C
+            q = C-A
+            #iniciando eles com 2 para nao entrar no if
+            t = 2
+            u = 2
+
+                #evitando divisão por 0
+            if(self.produtoVetorial(r,s) != 0):
+                t = self.produtoVetorial(q,s)/self.produtoVetorial(r,s)
+                u = self.produtoVetorial(q,r)/self.produtoVetorial(r,s)
+
+            #caso vá colidir
+            if((t>=0 and t<=1) and (u>=0 and u<=1)):
+                colidiu = True 
+                P = A + t*(B-A)
+                
+                
+                #descobrindo em qual lado da parede o agente está e fazendo a repulsão para o lado oposto
+                
+                #agente esta nas bordas laterais
+                if(C.x == D.x):
+                    posicaoAlvo2 = vector(P.x,self.centro.y+raycastEsquerda.y)
+                #agente esta na borda superior ou inferior
+                else:
+                    posicaoAlvo2 = vector(self.centro.x+raycastEsquerda.x,P.y)
+
+                posicaoAlvo2 += distanciaMinima*normal
+                contagemPosicoes +=1
+                posicaoAlvo += posicaoAlvo2
+                #desenha a posição do alvo e o vetor de repulsão na tela
+                #draw_arrow(self.screen,P,posicaoAlvo2,(144,233,255),(144,233,255))
+                #a2 = Alvo(self.screen,[posicaoAlvo2],7,(0,50,0))
+                #a2.draw()
+                #self.procurar(a2)
+
+            #checando colisao com o raio da esquerda do agente
+            B = self.centro+raycastEsquerda
+            r = B-A
+            s = D-C
+            q = C-A
+            #iniciando eles com 2 para nao entrar no if
+            t = 2
+            u = 2
+
+            #evitando divisão por 0
+            if(self.produtoVetorial(r,s) != 0):
+                t = self.produtoVetorial(q,s)/self.produtoVetorial(r,s)
+                u = self.produtoVetorial(q,r)/self.produtoVetorial(r,s)
+
+
+            #caso vá colidir
+            if((t>=0 and t<=1) and (u>=0 and u<=1)):
+                colidiu = True 
+                P = A + t*(B-A)
+
+                #descobrindo em qual lado da parede o agente está e fazendo a repulsão para o lado oposto
+
+                #agente esta nas bordas laterais
+                if(C.x == D.x):
+                    posicaoAlvo3 = vector(P.x,self.centro.y+raycastDireita.y)
+                #agente esta na borda superior ou inferior
+                else:
+                    posicaoAlvo3 = vector(self.centro.x+raycastDireita.x,P.y)
+                
+                posicaoAlvo3 += distanciaMinima*normal
+                contagemPosicoes +=1
+                posicaoAlvo += posicaoAlvo3
+                #desenha a posição do alvo e o vetor de repulsão na tela
+                #draw_arrow(self.screen,P,posicaoAlvo3,(144,233,255),(144,233,255))
+                #a3 = Alvo(self.screen,[posicaoAlvo3],7,(0,125,0))
+                #a3.draw()
+                #self.procurar(a3)
+
+            if(colidiu):
+                print("entrou")
+
+                #posicaoAlvo tem a posicao media de todos os alvos
+                posicaoAlvo /= contagemPosicoes
+                a4 = Alvo(self.screen,[posicaoAlvo],7,(0,0,255))
+                #desenha a posição do alvo na tela
+                #a4.draw()
+                self.procurar(a4)
+
+  
+    def flocking(self,agentes):
+
+
+        #para todos os agentes na lista menos esse
+        for agente in [n for n in agentes if n!=self]:
+            agente.vagar()
+            agente.update() 
+            agente.draw()
+            
+    @staticmethod
+    def flockingEstatico(screen,agentes,fase1,fase2,agenteMaisProximo,alvo):
+
+        #raio do circulo que define o rebanho
+        raioFlocking = 80
+       
+        posicaoMedia = vector(0,0)
+        for agente in agentes:
+            #fazendo o algoritmo de separar em todos os agentes que não são esse
+            posicaoMedia += agente.centro
+
+        posicaoMedia/=len(agentes)
+        a1 = Alvo(screen,[posicaoMedia],7,(255,0,0))
+        a1.draw()
+        pygame.draw.circle(screen,(255, 0, 0),posicaoMedia,raioFlocking,3)
+
+        
+        
+       
+            
+            
+
+        #fase 1: todos os agentes se dirigem ao centro de massa
+        if(fase1):
+            
+            for agente in agentes: 
+                agente.chegada(a1)
+                agente.separar([n for n in agentes if n!=agente])
+                agente.update()
+                agente.draw()
+                 
+
+        #fase 2: orientar todo mundo de acordo com o líder
+        elif(fase2):
+            print("entrei na fase 2")
+            agenteMaisProximo.update()
+            pygame.draw.circle(screen,(0, 0, 255),agenteMaisProximo.centro,20,3)
+            agenteMaisProximo.draw()
+            for agente in ([n for n in agentes if n!=agenteMaisProximo]):
+                agente.orientacao = agenteMaisProximo.orientacao
+                agente.update()
+                agente.draw()
+
+        #fase 3: fazer o líder vagar e todo mundo seguí-lo
+        else:
+            print("entrei na fase 2")
+            agenteMaisProximo.chegada(alvo)
+            agenteMaisProximo.update()
+            agenteMaisProximo.draw()
+            alvo.draw()
+            pygame.draw.circle(screen,(0, 0, 255),agenteMaisProximo.centro,20,3)
+
+            for agente in ([n for n in agentes if n!=agenteMaisProximo]):
+                agente.velocidade = agenteMaisProximo.velocidade
+                agente.update()
+                agente.draw()
+
+        return posicaoMedia 
             
                 
             
 
     def update(self):
 
-        #checando se passa das paredes
+        #checando se ja passou das bordas da tela
+        if(self.centro.x > 500):
+            self.centro = vector(500,self.centro.y)
+
+        if(self.centro.x < 0):
+            self.centro = vector(0,self.centro.y)
+
+        if(self.centro.y > 500):
+            self.centro = vector(self.centro.x,500)
+
+        if(self.centro.x < 0):
+            self.centro = vector(self.centro.x,0)
+
+        #checando se passa das bordas da tela se continuar se moviementando
         if((self.centro + self.velocidade).x > 0 and (self.centro + self.velocidade).x < 500 ):
             self.centro.x += self.velocidade.x
 
