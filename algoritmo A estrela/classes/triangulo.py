@@ -728,62 +728,118 @@ class Triangulo:
         return posicaoMedia 
             
                 
-    def andaTile(self,vel,direcao):
+    def andaTile(self,vel,direcao,tamTile):
 
+        hipotenusa = math.sqrt(2*(tamTile*tamTile))
+
+        #para andar nas direcionais, a distancia é a hipotenusa de um quadrado de lado "tamTile"
         
-        if(self.cont < 22):
-            if(direcao == "direita"):
+        if(self.cont < hipotenusa and (direcao != "leste" and direcao != "oeste" and direcao != "norte" and direcao != "sul")):
+            print("entrei")
+            if(direcao == "noroeste"):
+                hipotenusa = math.sqrt(2*(tamTile*tamTile))
+                self.orientacao = math.pi
+                self.centro += vector(-vel,-vel)
+                self.cont+=vel
+                return False
+
+            elif(direcao == "nordeste"):
+                self.orientacao = math.pi
+                self.centro += vector(vel,-vel)
+                self.cont+=vel
+                return False
+
+            elif(direcao == "sudoeste"):
+                self.orientacao = math.pi
+                self.centro += vector(-vel,vel)
+                self.cont+=vel
+                return False
+
+            elif(direcao == "sudeste"):
+                self.orientacao = math.pi
+                self.centro += vector(vel,vel)
+                self.cont+=vel
+                return False
+
+
+
+        elif(self.cont < tamTile and (direcao == "leste" or direcao == "oeste" or direcao == "norte" or direcao == "sul")):
+            if(direcao == "leste"):
                 self.orientacao = math.pi/2
                 self.centro += vector(vel,0)
                 self.cont+=vel
                 return False
-            elif(direcao == "esquerda"):
+            elif(direcao == "oeste"):
                 self.orientacao = -math.pi/2
-                self.centro -= vector(vel,0)
+                self.centro += vector(-vel,0)
                 self.cont+=vel
                 return False
-            elif(direcao == "cima"):
+            elif(direcao == "norte"):
                 self.orientacao = 0
+                self.centro += vector(0,-vel)
+                self.cont+=vel
+                return False
+            elif(direcao == "sul"):
+                self.orientacao = math.pi
                 self.centro += vector(0,vel)
                 self.cont+=vel
                 return False
-            elif(direcao == "baixo"):
-                self.orientacao = math.pi
-                self.centro -= vector(0,vel)
-                self.cont+=vel
-                return False
+
+           
             else:
                 raise ValueError('Insira uma direção válida na função andaTile')        
         else:
             self.cont=0
             return True
 
-    def segueCaminho(self,caminho):
+    def segueCaminho(self,caminho,tamTile):
 
         if(not caminho):
             return
 
         print(caminho)
 
-        if(caminho[0]%40 == self.tile%40):
-            if(caminho[0]%40>self.tile):
-                if(self.andaTile(2,"cima")):
+        x,y = caminho[0]
+
+        if(x == self.tile[0]+1 and y == self.tile[1]-1):
+            if(self.andaTile(1,"nordeste",tamTile)):
+                self.tile = caminho[0]
+                caminho.pop(0)
+
+        elif(x == self.tile[0]+1 and y == self.tile[1]+1):
+            if(self.andaTile(1,"sudeste",tamTile)):
+                self.tile = caminho[0]
+                caminho.pop(0)
+        
+        if(x == self.tile[0]-1 and y == self.tile[1]-1):
+            if(self.andaTile(1,"noroeste",tamTile)):
+                self.tile = caminho[0]
+                caminho.pop(0)
+
+
+        elif(x == self.tile[0]-1 and y == self.tile[1]-1):
+            if(self.andaTile(1,"sudoeste",tamTile)):
+                self.tile = caminho[0]
+                caminho.pop(0)
+
+        elif(x == self.tile[0]):
+            if(y>self.tile[1]):   #se for maior vai para o sul (valores da grid crescem de cima para baixo mas as coordenadas crescem de baixo para cima)
+                if(self.andaTile(1,"sul",tamTile)):
                     self.tile = caminho[0]
-                    self.cont = 0
                     caminho.pop(0)
 
-            elif(caminho[0]%40<self.tile):
-                if(self.andaTile(2,"baixo")):
+            elif(y<self.tile[1]):
+                if(self.andaTile(1,"norte",tamTile)):
                     self.tile = caminho[0]
                     caminho.pop(0)
         else:
-            if(caminho[0]>self.tile):
-                if(self.andaTile(2,"direita")):
+            if(x>self.tile[0]):
+                if(self.andaTile(1,"leste",tamTile)):
                     self.tile = caminho[0]
                     caminho.pop(0)
 
-            elif(caminho[0]<self.tile):
-                if(self.andaTile(2,"esquerda")):
+            elif(x<self.tile[0]):
+                if(self.andaTile(1,"oeste",tamTile)):
                     self.tile = caminho[0]
                     caminho.pop(0)
 
