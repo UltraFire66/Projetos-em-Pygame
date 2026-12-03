@@ -114,34 +114,20 @@ achaCaminho.pos =alvo
 
 caminho = [] 
 
-t1 = Triangulo(screen,vector(451,451),10,100,3,origem)
+t1 = Triangulo(screen,vector(450,450),10,100,3,origem)
 
 
 while True:
 
+    for event in pygame.event.get():
+                if event.type == pygame.QUIT: sys.exit()
+
     screen.fill((0,0,0))
 
-    for event in pygame.event.get():
-            if event.type == pygame.QUIT: sys.exit()
-
-
-    x = 0
-    y = 0
-    for i in range(40):
-        for j in range(40):
-            pygame.draw.line(screen,(125,0,0),vector(x,y+22),vector(x+22,y+22))
-            pygame.draw.line(screen,(125,0,0),vector(x+22,y),vector(x+22,y+22))
-            x+=22
-        y+=22
-        x=0
-    
-     
-    
-    t1.andaTile(2,"direita")
     
 
     t1.draw()
-    
+    t1.orientacao = 7*math.pi/4
 
     
     pygame.display.flip()

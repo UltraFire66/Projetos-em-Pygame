@@ -730,59 +730,57 @@ class Triangulo:
                 
     def andaTile(self,vel,direcao,tamTile):
 
-        hipotenusa = math.sqrt(2*(tamTile*tamTile))
+        hipotenusa = math.sqrt(2)*tamTile
 
         #para andar nas direcionais, a distancia é a hipotenusa de um quadrado de lado "tamTile"
         
-        if(self.cont < hipotenusa and (direcao != "leste" and direcao != "oeste" and direcao != "norte" and direcao != "sul")):
-            print("entrei")
+        if(self.cont < 10):
+
+            #print("entrei")
+
             if(direcao == "noroeste"):
-                hipotenusa = math.sqrt(2*(tamTile*tamTile))
-                self.orientacao = math.pi
-                self.centro += vector(-vel,-vel)
-                self.cont+=vel
+                self.orientacao = 5*math.pi/4
+                self.centro += vector(-tamTile/10,-tamTile/10)
+                self.cont+=1
                 return False
 
             elif(direcao == "nordeste"):
-                self.orientacao = math.pi
-                self.centro += vector(vel,-vel)
-                self.cont+=vel
+                self.orientacao = 3*math.pi/4
+                self.centro += vector(tamTile/10,-tamTile/10)
+                self.cont+=1
                 return False
 
             elif(direcao == "sudoeste"):
-                self.orientacao = math.pi
-                self.centro += vector(-vel,vel)
-                self.cont+=vel
+                self.orientacao = 7*math.pi/4
+                self.centro += vector(-tamTile/10,tamTile/10)
+                self.cont+=1
                 return False
 
             elif(direcao == "sudeste"):
-                self.orientacao = math.pi
-                self.centro += vector(vel,vel)
-                self.cont+=vel
+                self.orientacao = math.pi/4
+                self.centro += vector(tamTile/10,tamTile/10)
+                self.cont+=1
                 return False
 
-
-
-        elif(self.cont < tamTile and (direcao == "leste" or direcao == "oeste" or direcao == "norte" or direcao == "sul")):
-            if(direcao == "leste"):
+            elif(direcao == "leste"):
                 self.orientacao = math.pi/2
-                self.centro += vector(vel,0)
-                self.cont+=vel
+                self.centro += vector(tamTile/10,0)
+                self.cont+=1
                 return False
             elif(direcao == "oeste"):
                 self.orientacao = -math.pi/2
-                self.centro += vector(-vel,0)
-                self.cont+=vel
+                self.centro += vector(-tamTile/10,0)
+                self.cont+=1
                 return False
             elif(direcao == "norte"):
-                self.orientacao = 0
-                self.centro += vector(0,-vel)
-                self.cont+=vel
+                self.orientacao = math.pi
+                self.centro += vector(0,-tamTile/10)
+                self.cont+=1
                 return False
             elif(direcao == "sul"):
-                self.orientacao = math.pi
-                self.centro += vector(0,vel)
-                self.cont+=vel
+                self.orientacao = 0
+                self.centro += vector(0,tamTile/10)
+                self.cont+=1
                 return False
 
            
@@ -797,7 +795,7 @@ class Triangulo:
         if(not caminho):
             return
 
-        print(caminho)
+        #print(caminho)
 
         x,y = caminho[0]
 
@@ -811,13 +809,13 @@ class Triangulo:
                 self.tile = caminho[0]
                 caminho.pop(0)
         
-        if(x == self.tile[0]-1 and y == self.tile[1]-1):
+        elif(x == self.tile[0]-1 and y == self.tile[1]-1):
             if(self.andaTile(1,"noroeste",tamTile)):
                 self.tile = caminho[0]
                 caminho.pop(0)
 
 
-        elif(x == self.tile[0]-1 and y == self.tile[1]-1):
+        elif(x == self.tile[0]-1 and y == self.tile[1]+1):
             if(self.andaTile(1,"sudoeste",tamTile)):
                 self.tile = caminho[0]
                 caminho.pop(0)

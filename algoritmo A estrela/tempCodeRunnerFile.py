@@ -1,1 +1,1 @@
-t1.segueCaminho(caminho)
+math.pi/4
