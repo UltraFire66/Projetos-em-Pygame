@@ -1,4 +1,6 @@
 import sys,math,pygame,heapq
+import matplotlib.pyplot as plt
+from matplotlib.colors import Normalize
 
 from classes.alvo import Alvo
 from classes.bolinha import Bolinha
@@ -7,8 +9,9 @@ from classes.parede import Parede
 from classes.obstaculo import Obstaculo
 from func.draw_arrow import draw_arrow 
 
+cmap = plt.get_cmap('viridis') #map que associa numeros a cores RGB
 
-      
+
 
 
 pygame.init()
@@ -65,7 +68,6 @@ def pinta_marcados(marcado,caminho,marcado2):
                 pinta_tile((i,j),(0,127,0))
             if(i,j)in caminho:
                 pinta_tile((i,j),(0,127,0))
-
 
 def associaAdjacentes():
 
@@ -185,7 +187,7 @@ def BFS(fila,adj,marcado,alvo,raiz):
                     return True'''
 
 def Greedy(fila,adj,marcado,alvo,raiz,origem,marcado2):
-
+    Greedy.iter += 10
     pontox,pontoy = fila.pop(0)
 
     while(marcado[pontox][pontoy]!=0 or (pontox==-1 or pontox==40) or (pontoy==-1 or pontoy==40) ):     #confere se o ponto atual ja foi visitado, se nao foi, marca ele e esvazia a fila
@@ -203,27 +205,20 @@ def Greedy(fila,adj,marcado,alvo,raiz,origem,marcado2):
 
 
     if(pontox == alvo[0] and pontoy  == alvo[1]): #se for o alvo, retorna true
-
-        #deixando a fila com os dados da origem para a próxima iteração do algoritmo
+        fila = []
         fila.append((origem[0]+1,origem[1]))
         fila.append((origem[0]-1,origem[1]))
         fila.append((origem[0],origem[1]+1))
         fila.append((origem[0],origem[1]-1))
-        for i in range(numTiles):
-            for j in range(numTiles):
-                if(marcado[i][j] == 1):
-                    marcado[i][j] = 0
-
-        marcado[origem[0]][origem[1]]=1
-
-        Greedy.anterior = (origem[0],origem[1])
-
-        marcado2 = [[0 for i in range(numTiles)] for j in range(numTiles)]
-
         return True
     
     for j in adj[pontox][pontoy]:
-        #pinta_tile((j[0],j[1]),(255,222,33))
+
+        norm = Normalize(vmin=0, vmax=255)
+
+        cor = cmap(norm(Greedy.iter), bytes=True)[:3]
+
+        pinta_tile((j[0],j[1]),cor)
         if(marcado[j[0]][j[1]] != -1 and marcado[j[0]][j[1]] != 1):
             marcado2[j[0]][j[1]] = 2
     
@@ -280,7 +275,6 @@ def Greedy(fila,adj,marcado,alvo,raiz,origem,marcado2):
 
     return False
     
-
 def achaCaminho(origem,caminho,raiz):
 
     if(achaCaminho.pos != origem):
@@ -291,7 +285,38 @@ def achaCaminho(origem,caminho,raiz):
     else:
          return True
     
-def localizaTileMouse(marcado):
+   
+def reseta_marcado(origem,alvo):
+
+    global marcado
+
+    for i in range(numTiles):
+        for j in range(numTiles):
+           if (i,j) != origem and marcado[i][j] == 1:
+                marcado[i][j] = 0
+        
+
+def reseta_dados():
+    global acheiAlvo, acheiCaminho, caminho, queue, raiz, marcado2
+
+    acheiAlvo = False
+    acheiCaminho = False
+    reseta_marcado(origem,alvo)
+    marcado2 = [[0 for i in range(numTiles)] for j in range(numTiles)]
+    raiz = [[-1 for i in range(numTiles)] for j in range(numTiles)]
+    queue = []
+    queue.append((origem[0]+1,origem[1]))
+    queue.append((origem[0]-1,origem[1]))
+    queue.append((origem[0],origem[1]+1))
+    queue.append((origem[0],origem[1]-1))
+    Greedy.anterior = (origem[0],origem[1])
+    marcado[origem[0]][origem[1]]=1
+    achaCaminho.pos = alvo
+    caminho = [alvo]
+
+def localizaTileMouse():
+
+    global origem,marcado,alvo
 
     mouse_x,mouse_y = pygame.mouse.get_pos()
 
@@ -301,18 +326,32 @@ def localizaTileMouse(marcado):
     x = mouse_x%numTiles
     y = mouse_y%numTiles
 
-    pinta_tile((x,y),(211,211,211))
+    #pinta_tile((x,y),(211,211,211))
 
     teclas = pygame.key.get_pressed()
 
     q,w,e = pygame.mouse.get_pressed(num_buttons=3)
 
-    if(q):
+    if(teclas[pygame.K_LCTRL] and q):
+        origem = (x,y)
+        
+        reseta_dados()
+
+    elif(teclas[pygame.K_LSHIFT] and q):
+        alvo = (x,y)
+        reseta_dados()
+
+    elif(q):
         marcado[x][y] = -1
+        screen.fill((0,0,0))
+        reseta_dados()
 
-    #if teclas[pygame.]:
+    elif(e):
+        marcado[x][y] = 0
+        reseta_dados()
 
-    
+
+
 print("startou\n")
 
 
@@ -323,26 +362,27 @@ alvo = (20,35)
 origem = (20,20)
 
 adj = associaAdjacentes2()
-marcado = [[0 for i in range(numTiles)] for j in range(numTiles)]
-marcado2 = [[0 for i in range(numTiles)] for j in range(numTiles)]
-raiz = [[-1 for i in range(numTiles)] for j in range(numTiles)]
+
 
 queue = []
-#queue.append(origem)           #usado no BFS
-
-#   usado no  greedy
 queue.append((origem[0]+1,origem[1]))
 queue.append((origem[0]-1,origem[1]))
 queue.append((origem[0],origem[1]+1))
 queue.append((origem[0],origem[1]-1))
-Greedy.anterior = (origem[0],origem[1])
+Greedy.iter = 1
+#queue.append(origem)           #usado no BFS
 
 
-marcado[origem[0]][origem[1]]=1
+
+marcado = [[0 for i in range(numTiles)] for j in range(numTiles)] #marcado guarda a posicao da origem, alvo e paredes
+marcado2 = [[0 for i in range(numTiles)] for j in range(numTiles)] #marcado 2 guarda a posicao das buscas
+raiz = [[-1 for i in range(numTiles)] for j in range(numTiles)]
+
 
 cria_parede(marcado,25,10,1,20)
 
 flagInverter = True
+
 
 achaCaminho.pos = alvo
 
@@ -351,35 +391,38 @@ caminho = [alvo]
 #achando a origem do triangulo no sistema de coordenadas padrao a partir do sistema de grids
 origem_triangulo = vector(origem[0]*tamTile + math.ceil(tamTile/2),origem[1]*tamTile + math.ceil(tamTile/2))
 t1 = Triangulo(screen,origem_triangulo,10,100,3,origem)
-print(origem_triangulo)
+#print(origem_triangulo)
+
+reseta_dados()
 
 while True:
 
-    acheiAlvo = False
+    #reseta_dados()
+   
+    
 
     for event in pygame.event.get():
             if event.type == pygame.QUIT: sys.exit()
 
-    screen.fill((0,0,0))
+    #screen.fill((0,0,0))
 
     pinta_grid()
-    pinta_marcados(marcado,caminho,marcado2)
-
-    pinta_paredes(marcado)
+    
+    
     
     
     if(not acheiAlvo):
         framerate = 10
-        
         #acheiAlvo = BFS(queue,adj,marcado,alvo,raiz)
-        while(not acheiAlvo):
-            acheiAlvo = Greedy(queue,adj,marcado,alvo,raiz,origem,marcado2)
-           
+       #while(not acheiAlvo):
+        acheiAlvo = Greedy(queue,adj,marcado,alvo,raiz,origem,marcado2)
 
-    '''elif(not acheiCaminho):
+     
+
+    elif(not acheiCaminho):
         framerate = 20
-        while(not acheiCaminho):
-            acheiCaminho = achaCaminho(origem,caminho,raiz)'''
+        #while(not acheiCaminho):
+        acheiCaminho = achaCaminho(origem,caminho,raiz)
 
 
     #parte de fazer o agente seguir o caminho
@@ -397,10 +440,11 @@ while True:
 
         '''
 
-
+    #pinta_marcados(marcado,caminho,marcado2)
+    pinta_paredes(marcado)
     pinta_tile(alvo,(0,255,0))
     pinta_tile(origem,(255,0,0))   
-    localizaTileMouse(marcado)
+    localizaTileMouse()
     #t1.draw()
 
     
